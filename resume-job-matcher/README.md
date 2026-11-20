@@ -34,6 +34,8 @@ npm run dev
 ```
 
 The API base URL can be changed with `VITE_API_BASE_URL`.
+The React UI uses shadcn/ui registry components under `frontend/src/components/ui`,
+with its palette and typography tokens defined in `frontend/src/index.css`.
 
 ## Docker Compose
 From the repository root, start PostgreSQL, Redis, the Django API, Celery worker,

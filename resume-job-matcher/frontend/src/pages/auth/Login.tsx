@@ -1,5 +1,7 @@
 import { useContext, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Eye, EyeOff } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import axios from 'axios'
 import { AuthContext } from '../../context/authContextValue'
 import axiosClient from '../../api/axios'
@@ -55,11 +57,11 @@ export default function Login() {
             <span>Password</span>
             <span className="password-wrap">
               <input type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} required />
-              <button className="password-toggle" type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((shown) => !shown)}>{showPassword ? '◉' : '◎'}</button>
+              <button className="password-toggle" type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((shown) => !shown)}>{showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}</button>
             </span>
           </label>
           {error && <p className="auth-error" role="alert">{error}</p>}
-          <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? 'Signing in…' : 'Sign In'}</button>
+          <Button className="auth-submit" type="submit" disabled={submitting}>{submitting ? 'Signing in…' : 'Sign In'}</Button>
         </form>
         <div className="auth-card-bottom">New to Matchwise? <Link to="/register">Create an account</Link></div>
       </section>

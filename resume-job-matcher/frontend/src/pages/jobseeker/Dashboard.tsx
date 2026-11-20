@@ -1,11 +1,47 @@
 import { useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from 'react'
 import axios from 'axios'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
+import {
+  ArrowUpRight,
+  Bell,
+  BriefcaseBusiness,
+  Check,
+  ChevronDown,
+  CircleHelp,
+  FileText,
+  LayoutDashboard,
+  LockKeyhole,
+  LogOut,
+  Sparkles,
+  Upload,
+  type LucideIcon,
+} from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { uploadResume } from '../../api/resumes'
 import { useAuth } from '../../hooks/useAuth'
 import './dashboard.css'
 
-type IconName = 'grid' | 'file' | 'briefcase' | 'sparkle' | 'lock' | 'bell' | 'upload' | 'check' | 'arrow' | 'help' | 'logout'
+type IconName = 'grid' | 'file' | 'briefcase' | 'sparkle' | 'lock' | 'bell' | 'upload' | 'check' | 'arrow' | 'help'
 
 interface ParsedResume {
   filename: string
@@ -15,24 +51,22 @@ interface ParsedResume {
 }
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
-  const paths: Record<IconName, string> = {
-    grid: 'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z',
-    file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h8',
-    briefcase: 'M3 7h18v13H3z M8 7V4h8v3 M3 12h18 M10 12v2h4v-2',
-    sparkle: 'm12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z M19 14l1.1 2.9L23 18l-2.9 1.1L19 22l-1.1-2.9L15 18l2.9-1.1L19 14z',
-    lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4',
-    bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4',
-    upload: 'M12 16V4 M7 9l5-5 5 5 M4 16v4h16v-4',
-    check: 'm5 12 4 4L19 6',
-    arrow: 'M7 17 17 7 M7 7h10v10',
-    help: 'M12 18h.01 M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 5 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z',
-    logout: 'M10 17l5-5-5-5 M15 12H3 M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6',
+  const icons: Record<IconName, LucideIcon> = {
+    grid: LayoutDashboard,
+    file: FileText,
+    briefcase: BriefcaseBusiness,
+    sparkle: Sparkles,
+    lock: LockKeyhole,
+    bell: Bell,
+    upload: Upload,
+    check: Check,
+    arrow: ArrowUpRight,
+    help: CircleHelp,
   }
+  const IconComponent = icons[name]
 
   return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d={paths[name]} />
-    </svg>
+    <IconComponent aria-hidden="true" size={size} strokeWidth={1.8} />
   )
 }
 
@@ -149,14 +183,26 @@ export default function Dashboard({ view = 'dashboard' }: { view?: 'dashboard' |
         <div className="sidebar-bottom">
           <a className="help-link" href="mailto:support@matchwise.example"><Icon name="help" size={16} />Need help?</a>
           <div className="account-row">
-            <span className="avatar">{avatar}</span>
-            <span className="account-copy">
-              <strong>{email || 'Job seeker'}</strong>
-              <small>Job Seeker</small>
-            </span>
-            <button aria-label="Sign out" className="icon-button" disabled={uploading} onClick={handleLogout} title="Sign out" type="button">
-              <Icon name="logout" size={16} />
-            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button aria-label="Open account menu" className="account-trigger" variant="ghost">
+                  <span className="avatar">{avatar}</span>
+                  <span className="account-copy">
+                    <strong>{email || 'Job seeker'}</strong>
+                    <small>Job Seeker</small>
+                  </span>
+                  <ChevronDown aria-hidden="true" size={15} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" side="top">
+                <DropdownMenuLabel>{email || 'Job seeker'}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem disabled={uploading} onSelect={() => void handleLogout()}>
+                  <LogOut aria-hidden="true" size={15} />
+                  Sign out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </aside>
@@ -164,7 +210,26 @@ export default function Dashboard({ view = 'dashboard' }: { view?: 'dashboard' |
       <div className="seeker-main">
         <header className="seeker-topbar">
           <span className="topbar-caption">AI-powered job matching system</span>
-          <div className="privacy-note"><Icon name="lock" size={14} />Your data stays private <span className="topbar-divider" /><button aria-label="Notifications" className="icon-button" type="button"><Icon name="bell" size={16} /></button></div>
+          <div className="privacy-note">
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button className="privacy-trigger" variant="ghost"><Icon name="lock" size={14} />Your data stays private</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Resume data and privacy</DialogTitle>
+                  <DialogDescription>
+                    Your uploaded resume is used to build your skill profile and support job matching. You can replace your file from the resume section at any time.
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <DialogClose asChild><Button variant="outline">Close</Button></DialogClose>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            <span className="topbar-divider" />
+            <Button aria-label="Notifications are not available yet" className="icon-button" disabled size="icon" title="Notifications are not available yet" variant="ghost"><Icon name="bell" size={16} /></Button>
+          </div>
         </header>
 
         <main className={`dashboard-content${isResumePage ? ' resume-page-content' : ''}`} id="main-content">
@@ -197,13 +262,13 @@ export default function Dashboard({ view = 'dashboard' }: { view?: 'dashboard' |
 
           <div className="dashboard-columns">
             <div className="dashboard-primary">
-              <section aria-labelledby="resume-heading" className="surface-card resume-card" id="resume">
+              <Card aria-labelledby="resume-heading" className="surface-card resume-card" id="resume" role="region">
                 <div className="section-heading">
                   <div>
                     <h2 id="resume-heading">{isResumePage ? 'Resume file' : 'Your resume'}</h2>
                     <p>{isResumePage ? 'PDF or DOCX · Maximum file size 10 MB' : 'Upload a resume to build your job seeker profile.'}</p>
                   </div>
-                  {parsedResume && <span className="parsed-badge"><Icon name="check" size={14} />{parsedResume.isPrimary ? 'Primary resume' : 'Resume parsed'}</span>}
+                  {parsedResume && <Badge className="parsed-badge" variant="outline"><Icon name="check" size={14} />{parsedResume.isPrimary ? 'Primary resume' : 'Resume parsed'}</Badge>}
                 </div>
 
                 <label
@@ -248,8 +313,8 @@ export default function Dashboard({ view = 'dashboard' }: { view?: 'dashboard' |
                 {error && <p className="upload-error" role="alert">{error}</p>}
                 {selectedFile && !uploading && (
                   <div className="upload-actions">
-                    <button className="primary-button" disabled={uploading} onClick={handleUpload} type="button">Upload resume</button>
-                    <button className="text-button" onClick={() => setSelectedFile(null)} type="button">Cancel</button>
+                    <Button className="primary-button" disabled={uploading} onClick={handleUpload} type="button">Upload resume</Button>
+                    <Button className="text-button" onClick={() => setSelectedFile(null)} type="button" variant="ghost">Cancel</Button>
                   </div>
                 )}
 
@@ -260,13 +325,13 @@ export default function Dashboard({ view = 'dashboard' }: { view?: 'dashboard' |
                     <span aria-label="Upload complete" className="complete-icon"><Icon name="check" size={15} /></span>
                   </div>
                 ) : null}
-              </section>
+              </Card>
 
               <section aria-label="Privacy information" className="privacy-footnote"><Icon name="lock" size={14} /><span>Your resume is private and only used to find relevant opportunities.</span></section>
             </div>
 
             <aside className="dashboard-aside">
-              <section aria-labelledby="skills-heading" className="surface-card insight-card">
+              <Card aria-labelledby="skills-heading" className="surface-card insight-card" role="region">
                 <h2 id="skills-heading">What we found</h2>
                 {parsedResume && parsedResume.skills.length > 0 ? (
                   <>
@@ -287,14 +352,14 @@ export default function Dashboard({ view = 'dashboard' }: { view?: 'dashboard' |
                     <p>Upload a resume and we’ll identify your skills here.</p>
                   </div>
                 )}
-              </section>
+              </Card>
 
-              {!isResumePage && <section aria-labelledby="matches-heading" className="surface-card matches-card" id="matches">
+              {!isResumePage && <Card aria-labelledby="matches-heading" className="surface-card matches-card" id="matches" role="region">
                 <h2 id="matches-heading">Your matches are next</h2>
                 <p>{parsedResume ? 'Your resume has been analyzed. Job matching will be available when the matching service is connected.' : 'Upload your resume first. We’ll use your skills to prepare relevant job matches.'}</p>
-                <button className="primary-button matches-button" disabled type="button">Explore matches</button>
+                <Button className="primary-button matches-button" disabled type="button">Explore matches</Button>
                 <span className="coming-soon">Job matching is coming soon</span>
-              </section>}
+              </Card>}
             </aside>
           </div>
 
