@@ -16,6 +16,7 @@ import {
   Upload,
   type LucideIcon,
 } from 'lucide-react'
+import { useMatches } from '../../hooks/useMatches'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -45,6 +46,8 @@ type IconName = 'grid' | 'file' | 'briefcase' | 'sparkle' | 'lock' | 'bell' | 'u
 
 interface ParsedResume {
   filename: string
+  fileSize: number
+  fileType: string
   skills: string[]
   uploadedAt: string
   isPrimary: boolean
@@ -71,18 +74,17 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 function getUploadError(error: unknown) {
-  if (axios.isAxiosError(error)) {
-    const data = error.response?.data as { error?: unknown; detail?: unknown } | undefined
-    if (typeof data?.error === 'string') return data.error
-    if (typeof data?.detail === 'string') return data.detail
-    if (!error.response) return 'Could not reach the server. Check that the backend is running and try again.'
+  console.error('Resume upload failed', { status: axios.isAxiosError(error) ? error.response?.status : undefined })
+  if (axios.isAxiosError(error) && error.response?.status === 400) {
+    return 'We couldn’t read this file. Check that it opens correctly, then try again.'
   }
-  return 'We could not process that resume. Please try again.'
+  return 'We’re temporarily unable to process your resume. Please try again shortly.'
 }
 
 export default function Dashboard({ view = 'dashboard' }: { view?: 'dashboard' | 'resume' }) {
   const isResumePage = view === 'resume'
   const { logout } = useAuth()
+  const { matches, error: matchesError, loading: matchesLoading, refetch: refetchMatches } = useMatches(!isResumePage)
   const navigate = useNavigate()
   const fileInput = useRef<HTMLInputElement>(null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -93,6 +95,7 @@ export default function Dashboard({ view = 'dashboard' }: { view?: 'dashboard' |
   const [dragging, setDragging] = useState(false)
   const email = localStorage.getItem('user_email') ?? ''
   const avatar = email ? email[0].toUpperCase() : 'J'
+  const strongestMatch = matches.reduce((strongest, match) => Math.max(strongest, match.score), 0)
 
   function chooseFile(file?: File) {
     setError('')
@@ -139,11 +142,14 @@ export default function Dashboard({ view = 'dashboard' }: { view?: 'dashboard' |
       const response = await uploadResume(selectedFile, isPrimary)
       setParsedResume({
         filename: selectedFile.name,
+        fileSize: selectedFile.size,
+        fileType: selectedFile.name.split('.').pop()?.toUpperCase() ?? 'FILE',
         skills: response.payload.extracted_skills,
         uploadedAt: response.payload.created_at,
         isPrimary: response.payload.is_primary,
       })
       setSelectedFile(null)
+      refetchMatches()
     } catch (uploadError) {
       setError(getUploadError(uploadError))
     } finally {
@@ -177,11 +183,11 @@ export default function Dashboard({ view = 'dashboard' }: { view?: 'dashboard' |
         <nav aria-label="Job seeker navigation" className="seeker-nav">
           <NavLink end to="/dashboard"><Icon name="grid" size={17} />Dashboard</NavLink>
           <NavLink to="/resume"><Icon name="file" size={17} />My Resume</NavLink>
-          <NavLink to="/dashboard#matches"><Icon name="briefcase" size={17} />Matches</NavLink>
+          <NavLink to="/jobs"><Icon name="briefcase" size={17} />Matches</NavLink>
         </nav>
 
         <div className="sidebar-bottom">
-          <a className="help-link" href="mailto:support@matchwise.example"><Icon name="help" size={16} />Need help?</a>
+          <a className="help-link" href="mailto:support@matchwise.com"><Icon name="help" size={16} />Need help?</a>
           <div className="account-row">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -237,26 +243,26 @@ export default function Dashboard({ view = 'dashboard' }: { view?: 'dashboard' |
             <div>
               <p className="welcome-eyebrow">{isResumePage ? 'Your profile' : 'Job seeker dashboard'}</p>
               <h1 className="dashboard-heading">{isResumePage ? 'My resume' : 'Welcome back'}</h1>
-              <p className="welcome-subtitle">{isResumePage ? 'Upload or replace your resume to keep your job seeker profile up to date.' : 'Your next great match starts with your resume.'}</p>
+              <p className="welcome-subtitle">{isResumePage ? 'Upload or replace your resume to keep your job seeker profile up to date.' : email ? `Signed in as ${email}. Your next great match starts with your resume.` : 'Your next great match starts with your resume.'}</p>
             </div>
-            {!isResumePage && <div className="location-summary"><span>Location</span><strong>Nepal <small>(Default)</small></strong></div>}
+            {!isResumePage &&             <div className="location-summary"><span>Job market</span><strong>Nepal <small>Local opportunities</small></strong></div>}
           </section>
 
           {!isResumePage && <section aria-label="Resume and match overview" className="stat-grid">
             <article className="stat-card">
               <div className="stat-label">Recommended matches <span className="stat-icon"><Icon name="briefcase" size={16} /></span></div>
-              <strong className="stat-value">—</strong>
-              <p>Job matching is coming soon</p>
+              <strong aria-live="polite" className={`stat-value${matchesLoading ? ' is-loading' : ''}`}>{matchesLoading ? 'Loading' : matchesError ? 'Unavailable' : matches.length}</strong>
+              <p>{matchesError ? 'Matching is unavailable right now' : 'Based on your current profile'}</p>
             </article>
             <article className="stat-card">
               <div className="stat-label">Your strongest match <span className="stat-icon"><Icon name="sparkle" size={16} /></span></div>
-              <strong className="stat-value">—</strong>
-              <p>Upload a resume to get started</p>
+              <strong aria-live="polite" className={`stat-value${matchesLoading ? ' is-loading' : ''}`}>{matchesLoading ? 'Loading' : matchesError ? 'Unavailable' : matches.length ? `${strongestMatch}%` : 'Not yet'}</strong>
+              <p>{matchesError ? 'Matching is unavailable right now' : matches.length ? 'Top similarity score' : 'No match score available'}</p>
             </article>
             <article className="stat-card">
               <div className="stat-label">Skills identified <span className="stat-icon"><Icon name="check" size={16} /></span></div>
-              <strong className="stat-value">{parsedResume?.skills.length ?? '—'}</strong>
-              <p>{parsedResume ? 'Ready for smarter matching' : 'Extracted from your resume'}</p>
+              <strong className="stat-value">{parsedResume ? parsedResume.skills.length : 'Not yet'}</strong>
+              <p>{parsedResume ? 'Skills extracted from your resume' : 'Upload a resume to identify skills'}</p>
             </article>
           </section>}
 
@@ -321,7 +327,7 @@ export default function Dashboard({ view = 'dashboard' }: { view?: 'dashboard' |
                 {parsedResume ? (
                   <div className="uploaded-file-row">
                     <span className="document-icon"><Icon name="file" size={17} /></span>
-                    <span className="uploaded-file-copy"><strong>{parsedResume.filename}</strong><small>{parsedResume.skills.length} skills found · Uploaded {uploadedDate}{parsedResume.isPrimary ? ' · Primary resume' : ''}</small></span>
+                    <span className="uploaded-file-copy"><strong>{parsedResume.filename}</strong><small>{parsedResume.fileType} · {(parsedResume.fileSize / (1024 * 1024)).toFixed(2)} MB · {parsedResume.skills.length} skills · Uploaded {uploadedDate}{parsedResume.isPrimary ? ' · Primary resume' : ''}</small></span>
                     <span aria-label="Upload complete" className="complete-icon"><Icon name="check" size={15} /></span>
                   </div>
                 ) : null}
@@ -355,10 +361,34 @@ export default function Dashboard({ view = 'dashboard' }: { view?: 'dashboard' |
               </Card>
 
               {!isResumePage && <Card aria-labelledby="matches-heading" className="surface-card matches-card" id="matches" role="region">
-                <h2 id="matches-heading">Your matches are next</h2>
-                <p>{parsedResume ? 'Your resume has been analyzed. Job matching will be available when the matching service is connected.' : 'Upload your resume first. We’ll use your skills to prepare relevant job matches.'}</p>
-                <Button className="primary-button matches-button" disabled type="button">Explore matches</Button>
-                <span className="coming-soon">Job matching is coming soon</span>
+                <div className="matches-heading-row">
+                  <div>
+                    <h2 id="matches-heading">Recommended for you</h2>
+                    <p>{matchesError ? 'We couldn’t load recommendations right now.' : matches.length ? 'A first look at roles aligned with your profile.' : parsedResume ? 'Your resume is ready. New opportunities will appear here when available.' : 'Upload your resume to help us find relevant opportunities.'}</p>
+                  </div>
+                  {matchesError && <Button className="text-button" onClick={refetchMatches} type="button" variant="ghost">Try again</Button>}
+                </div>
+                {matchesLoading ? (
+                  <div aria-label="Loading recommendations" className="match-preview-loading" role="status">
+                    <span /><span />
+                  </div>
+                ) : matchesError ? (
+                  <p className="matches-state" role="status">Your resume and dashboard are still available. Recommendations will return when the matching service is reachable.</p>
+                ) : matches.length ? (
+                  <div className="match-preview-list">
+                    {matches.slice(0, 2).map(({ id, score, job }) => (
+                      <Link className="match-preview" key={id} to={`/jobs/${id}`}>
+                        <span><strong>{job.title}</strong><small>{job.company} · {job.location}</small></span>
+                        <Badge className="match-score" variant="outline">{score}% match</Badge>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="matches-state">{parsedResume ? 'There are no recommendations to show yet.' : 'Start with your resume, then come back to explore your matches.'}</p>
+                )}
+                <Button asChild className="primary-button matches-button">
+                  <Link to="/jobs">Explore matches</Link>
+                </Button>
               </Card>}
             </aside>
           </div>

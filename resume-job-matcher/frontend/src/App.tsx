@@ -6,6 +6,8 @@ import Register from './pages/auth/Register';
 import Dashboard from './pages/jobseeker/Dashboard';
 import ResumeUploadPage from './pages/jobseeker/ResumeUpload';
 import EmployerDashboard from './pages/employer/Dashboard';
+import JobResults from './pages/jobseeker/JobResults';
+import JobDetail from './pages/jobseeker/JobDetail';
 
 export default function App() {
   return (
@@ -35,6 +37,22 @@ export default function App() {
             element={
               <ProtectedRoute allowedRole="job_seeker">
                 <ResumeUploadPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/jobs"
+            element={
+              <ProtectedRoute allowedRole="job_seeker">
+                <JobResults />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/jobs/:jobId"
+            element={
+              <ProtectedRoute allowedRole="job_seeker">
+                <JobDetail />
               </ProtectedRoute>
             }
           />

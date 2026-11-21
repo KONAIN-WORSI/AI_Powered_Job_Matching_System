@@ -44,14 +44,17 @@ export default function Register() {
       })
       navigate('/login', { state: { registered: true } })
     } catch (requestError) {
+      console.error('Account registration failed', {
+        status: axios.isAxiosError(requestError) ? requestError.response?.status : undefined,
+      })
       if (axios.isAxiosError(requestError)) {
         if (!requestError.response) {
-          setError('We could not read the server response. Check that the backend is running and allows this frontend origin.')
+          setError('We’re temporarily unable to create your account. Please try again shortly.')
           return
         }
-        const data = requestError.response?.data as Record<string, unknown> | undefined
-        const message = data && Object.values(data).flat().find((value) => typeof value === 'string')
-        setError(typeof message === 'string' ? message : 'We couldn’t create your account. Please check your details and try again.')
+        setError(requestError.response.status === 400
+          ? 'We couldn’t create your account. Please check your details and try again.'
+          : 'We’re temporarily unable to create your account. Please try again shortly.')
       } else {
         setError('We couldn’t create your account. Please try again.')
       }

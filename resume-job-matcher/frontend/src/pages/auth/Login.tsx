@@ -29,14 +29,17 @@ export default function Login() {
       auth?.login(access, refresh, role, email.trim().toLowerCase())
       navigate(role === 'employer' ? '/employer' : '/dashboard')
     } catch (requestError) {
+      console.error('Sign-in request failed', {
+        status: axios.isAxiosError(requestError) ? requestError.response?.status : undefined,
+      })
       if (axios.isAxiosError(requestError)) {
         if (!requestError.response) {
-          setError('We could not read the server response. Check that the backend is running and allows this frontend origin.')
+          setError('We’re temporarily unable to sign you in. Please try again shortly.')
           return
         }
-        const data = requestError.response?.data as Record<string, unknown> | undefined
-        const message = data && Object.values(data).flat().find((value) => typeof value === 'string')
-        setError(typeof message === 'string' ? message : 'The email or password you entered is incorrect.')
+        setError(requestError.response.status === 401 || requestError.response.status === 400
+          ? 'The email or password you entered is incorrect.'
+          : 'We couldn’t sign you in. Please try again shortly.')
       } else {
         setError('We couldn’t sign you in. Please try again.')
       }
