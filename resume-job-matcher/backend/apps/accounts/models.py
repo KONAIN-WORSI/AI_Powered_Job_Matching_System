@@ -68,6 +68,8 @@ class JobSeekerProfile(models.Model):
     full_name = models.CharField(max_length=100)
     headline = models.CharField(max_length=100, blank=True, null=True)
     country = models.CharField(max_length=2, blank=True, null=True)
+    bio = models.TextField(blank=True, null=True)
+    phone = models.IntegerField(blank=True, null=True)
     city = models.CharField(max_length=100, blank=True, null=True)
     years_experience = models.IntegerField()
 

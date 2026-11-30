@@ -8,6 +8,7 @@ import ResumeUploadPage from './pages/jobseeker/ResumeUpload';
 import EmployerDashboard from './pages/employer/Dashboard';
 import JobResults from './pages/jobseeker/JobResults';
 import JobDetail from './pages/jobseeker/JobDetail';
+import Profile from './pages/jobseeker/Profile';
 
 export default function App() {
   return (
@@ -37,6 +38,22 @@ export default function App() {
             element={
               <ProtectedRoute allowedRole="job_seeker">
                 <ResumeUploadPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/resumes"
+            element={
+              <ProtectedRoute allowedRole="job_seeker">
+                <Navigate replace to="/resume" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute allowedRole="job_seeker">
+                <Profile />
               </ProtectedRoute>
             }
           />

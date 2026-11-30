@@ -5,6 +5,8 @@ from .models import JobSeekerProfile, EmployerProfile, Company
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.contrib.auth import authenticate, get_user_model
+from apps.resumes.models import Resume
+from apps.resumes.serializers import ResumeDetailSerializer
 
 User = get_user_model()
 
@@ -95,3 +97,38 @@ class CustomLoginSerializer(TokenObtainPairSerializer):
 
 class LogOutSerializer(serializers.Serializer):
     refresh = serializers.CharField(required=True, write_only=True)
+
+
+class JobSeekerProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = JobSeekerProfile
+        fields = [
+             'id', 
+            'full_name', 
+            'headline', 
+            'country', 
+            'city', 
+            'years_experience', 
+            'bio'
+            ]
+
+        read_only_fields = ['id']
+
+
+class DashboardSummarySerializer(serializers.Serializer):
+    full_name = serializers.CharField(source='jobseekerprofile.full_name')
+    headline = serializers.CharField(source='jobseekerprofile.headline')
+    city = serializers.CharField(source='jobseekerprofile.city')
+
+    primary_resume = serializers.SerializerMethodField()
+
+    def get_primary_resume(self, obj):
+        primary = Resume.objects.filter(
+            job_seeker=obj.jobseekerprofile,
+            is_primary=True
+        ).first()
+
+        if primary:
+            return ResumeDetailSerializer(primary).data
+
+        return None

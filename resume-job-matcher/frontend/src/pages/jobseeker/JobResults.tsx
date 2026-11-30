@@ -11,7 +11,7 @@ export default function JobResults() {
   const [search, setSearch] = useState('')
   const [location, setLocation] = useState('')
   const [minimumScore, setMinimumScore] = useState('0')
-  const hasFilters = Boolean(search || location || minimumScore !== '0')
+  const hasFilters = Boolean(search.trim() || location.trim() || minimumScore !== '0')
   const filtered = useMemo(() => {
     const term = search.trim().toLocaleLowerCase()
     const place = location.trim().toLocaleLowerCase()
@@ -43,8 +43,8 @@ export default function JobResults() {
 
       {loading ? <div aria-label="Loading job matches" className="mw-job-list" role="status">{[0, 1, 2].map((item) => <div className="mw-job-skeleton" key={item}><span /><span /><span /></div>)}</div>
         : error ? <section className="mw-state-panel" role="alert"><span className="mw-state-icon"><BriefcaseBusiness aria-hidden="true" size={20} /></span><h2>Matches are temporarily unavailable</h2><p>We couldn’t load recommendations. Please try again in a moment.</p><Button className="mw-button mw-button-primary" onClick={refetch} type="button">Try again</Button></section>
-          : matches.length === 0 ? <section className="mw-state-panel"><span className="mw-state-icon"><BriefcaseBusiness aria-hidden="true" size={20} /></span><h2>No recommendations yet</h2><p>There are no matches to show right now. Keep your resume up to date and check back when new opportunities are available.</p><Button asChild className="mw-button mw-button-primary"><Link to="/resume">Review my resume <ArrowRight aria-hidden="true" size={15} /></Link></Button></section>
-            : filtered.length === 0 ? <section className="mw-state-panel"><span className="mw-state-icon"><Search aria-hidden="true" size={20} /></span><h2>No roles match these filters</h2><p>Try another search or lower the minimum similarity score.</p><Button className="mw-button mw-button-secondary" onClick={clearFilters} type="button">Clear filters</Button></section>
+          : hasFilters && filtered.length === 0 ? <section className="mw-state-panel"><span className="mw-state-icon"><Search aria-hidden="true" size={20} /></span><h2>No roles match these filters</h2><p>Adjust your search, location, or minimum score above to see more results.</p><Button className="mw-button mw-button-secondary" onClick={clearFilters} type="button">Clear filters</Button></section>
+            : matches.length === 0 ? <section className="mw-state-panel"><span className="mw-state-icon"><BriefcaseBusiness aria-hidden="true" size={20} /></span><h2>No recommendations yet</h2><p>There are no matches to show right now. Keep your resume up to date and check back when new opportunities are available.</p><Button asChild className="mw-button mw-button-primary"><Link to="/resume">Review my resume <ArrowRight aria-hidden="true" size={15} /></Link></Button></section>
               : <div aria-label="Job match results" className="mw-job-list">{filtered.map(({ id, score, job }) => <article className="mw-job-row" key={id}>
                 <div className="mw-company-mark" aria-hidden="true">{job.company.trim().slice(0, 1).toUpperCase() || 'J'}</div>
                 <div className="mw-job-main"><h2><Link to={`/jobs/${id}`}>{job.title}</Link></h2><p className="mw-job-company">{job.company}</p><p className="mw-job-location"><MapPin aria-hidden="true" size={14} />{job.location}</p></div>

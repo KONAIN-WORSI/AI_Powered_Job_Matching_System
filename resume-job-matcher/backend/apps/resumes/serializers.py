@@ -9,7 +9,9 @@ class ResumeUploadSerializer(serializers.Serializer):
 class ResumeDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = Resume
-        fields = ['id', 'file', 'extracted_skills', 'is_primary', 'created_at']
+        fields = ['id', 'file', 'extracted_skills', 'is_primary', 'created_at', 'title']
+
+        read_only_fields = ['id', 'file', 'raw_text', 'extracted_skills', 'created_at']
 
     
 

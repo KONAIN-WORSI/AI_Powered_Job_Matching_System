@@ -1,6 +1,8 @@
 export interface Resume {
   id: number
-  filename: string
-  status: 'uploaded' | 'processing' | 'ready' | 'failed'
-  skills: string[]
+  title: string
+  file: string
+  extracted_skills: string[]
+  is_primary: boolean
+  created_at: string
 }
